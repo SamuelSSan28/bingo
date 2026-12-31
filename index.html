@@ -35,7 +35,7 @@
 <dialog id="confirm-dialog"><h2 id="dialog-title">Reiniciar sorteio?</h2><p id="dialog-copy">Todos os números sorteados serão apagados.</p><div class="actions"><button class="ghost" id="cancel">Cancelar</button><button class="confirm" id="confirm">Reiniciar</button></div></dialog>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),KEY='bingo-virada-2027-v1',INTERVALS=[5,10,15,20,30,60],ORIGINAL='https://bingo-da-virada-2027.sprybean1024.chatgpt.site';
+const $=id=>document.getElementById(id),KEY='bingo-virada-2027-v1',INTERVALS=[5,10,15,20,30,60];
 let max=75,drawn=[],sound=true,rolling=false,auto=false,interval=15,remainingMs=15000,nextAt=0,autoTimer=null,pendingAction=null,audio=null,recordedSource=null,recordedPlayer=null,playing=false,generation=0,speechWatch=null;
 const cache=new Map();
 try{const data=JSON.parse(localStorage.getItem(KEY)||'null');if(data&&[75,90,100].includes(data.max)){max=data.max;drawn=Array.isArray(data.drawn)?[...new Set(data.drawn.filter(n=>Number.isInteger(n)&&n>=1&&n<=max))]:[];sound=typeof data.announcementSound==='boolean'?data.announcementSound:typeof data.sound==='boolean'?data.sound:true;if(INTERVALS.includes(data.interval))interval=data.interval}}catch{}
@@ -55,10 +55,10 @@ function stopAnnouncement(){generation++;playing=false;clearTimeout(speechWatch)
 function clipURL(n){return './audio/normal-'+n+'.mp3'}
 function loadClip(n){if(!cache.has(n)){const p=fetch(clipURL(n)).then(r=>{if(!r.ok||!r.headers.get('content-type')?.includes('audio'))throw Error('MP3 indisponível');return r.arrayBuffer()}).catch(e=>{cache.delete(n);throw e});cache.set(n,p)}return cache.get(n)}
 function primeClip(n){if(sound)loadClip(n).catch(()=>{})}
-function announce(n){if(!sound||!n)return;stopAnnouncement();unlockAudio();const token=generation;playing=true;setAudioNotice();const finish=()=>{if(token!==generation)return;clearTimeout(speechWatch);recordedSource=null;recordedPlayer=null;playing=false;updateAuto()};const fail=()=>{if(token!==generation)return;stopAnnouncement();setAudioNotice('MP3 indisponível. Recupere os arquivos de áudio do site original e use Repetir anúncio.');updateAuto()};
+function announce(n){if(!sound||!n)return;stopAnnouncement();unlockAudio();const token=generation;playing=true;setAudioNotice();const finish=()=>{if(token!==generation)return;clearTimeout(speechWatch);recordedSource=null;recordedPlayer=null;playing=false;updateAuto()};const fail=()=>{if(token!==generation)return;stopAnnouncement();setAudioNotice('Não foi possível tocar o áudio. Use Repetir anúncio.');updateAuto()};
 speechWatch=setTimeout(fail,12000);
 (async()=>{try{if(audio){const bytes=await loadClip(n),buffer=await audio.decodeAudioData(bytes.slice(0));if(token!==generation)return;if(audio.state!=='running')await Promise.race([audio.resume(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Áudio bloqueado')),650))]);if(token!==generation)return;if(audio.state!=='running')throw Error('Áudio bloqueado');const src=audio.createBufferSource();src.buffer=buffer;src.connect(audio.destination);src.onended=finish;recordedSource=src;src.start();return}}catch{}if(token!==generation)return;
-for(const url of [clipURL(n),ORIGINAL+'/audio/normal-'+n+'.mp3']){try{const player=new Audio(url);recordedPlayer=player;player.onended=finish;await player.play();if(token!==generation){player.pause();return}player.onerror=fail;return}catch{}}fail()})();
+for(const url of [clipURL(n)]){try{const player=new Audio(url);recordedPlayer=player;player.onended=finish;await player.play();if(token!==generation){player.pause();return}player.onerror=fail;return}catch{}}fail()})();
 }
 function startAuto(){if(auto||drawn.length===max)return;unlockAudio();auto=true;if(!rolling){nextAt=Date.now()+remainingMs}else nextAt=0;clearInterval(autoTimer);autoTimer=setInterval(autoTick,100);updateAuto()}
 function pauseAuto(reset=false){if(auto&&nextAt)remainingMs=Math.max(0,nextAt-Date.now());if(reset||remainingMs<=0)remainingMs=interval*1000;auto=false;nextAt=0;clearInterval(autoTimer);autoTimer=null;updateAuto()}
