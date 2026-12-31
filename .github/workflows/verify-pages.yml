@@ -41,6 +41,7 @@ jobs:
                   assert 'Réveillon 2026–2027' in html and 'id="manual-mode"' in html and 'id="auto-mode"' in html and 'id="timer"' in html and 'id="history"' not in html
                   assert "ORIGINAL+'/audio" not in html
                   assert 'countdown-last' in html and 'cycle-reset' in html and 'Nova contagem' in html
+                  assert 'Reproduzindo anúncio' in html and 'auto&&!rolling&&!playing?Date.now()+remainingMs' in html
                   with urllib.request.urlopen(url+'audio/normal-25.mp3?check=final',timeout=15) as r:
                       data=r.read()
                   assert len(data)>1000 and (data[:3]==b'ID3' or (data[0]==255 and data[1]&224==224))
