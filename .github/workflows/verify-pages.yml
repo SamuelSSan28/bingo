@@ -1,0 +1,53 @@
+name: Verificar publicação e áudios
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/verify-pages.yml'
+permissions:
+  contents: read
+  pages: write
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir arquivos no Git
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          files = [Path(f'audio/normal-{n}.mp3') for n in range(1, 101)]
+          for file in files:
+              data = file.read_bytes()
+              assert len(data) > 1000 and (data[:3] == b'ID3' or (data[0] == 255 and data[1] & 224 == 224)), file
+          print(f'{len(files)} arquivos MP3 confirmados: {sum(f.stat().st_size for f in files)} bytes.')
+          PY
+      - name: Conferir GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          base="repos/${GITHUB_REPOSITORY}/pages"
+          gh api "$base" --jq '{html_url,status,build_type,source}'
+          gh api --method POST "$base/builds" || true
+          python3 - <<'PY'
+          import time, urllib.request, urllib.error
+          url = 'https://samuelssan28.github.io/bingo/'
+          for i in range(24):
+              try:
+                  with urllib.request.urlopen(url + '?check=final',timeout=15) as r:
+                      html = r.read().decode('utf-8')
+                  assert 'Sorteio automático' in html and 'id="pause"' in html and 'id="history"' not in html
+                  assert "ORIGINAL+'/audio" not in html
+                  with urllib.request.urlopen(url+'audio/normal-25.mp3?check=final',timeout=15) as r:
+                      data=r.read()
+                  assert len(data)>1000 and (data[:3]==b'ID3' or (data[0]==255 and data[1]&224==224))
+                  print('Página e MP3 públicos verificados:',url)
+                  break
+              except Exception as error:
+                  print('Aguardando:',str(error),flush=True)
+                  time.sleep(10)
+          else:
+              raise RuntimeError('A publicação ainda não passou na verificação')
+          PY
